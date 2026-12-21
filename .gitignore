@@ -1,0 +1,28 @@
+# Build results
+[Bb]in/
+[Ob]bj/
+[Ll]og/
+[Ll]ogs/
+
+# Visual Studio temporary files
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+secrets.json
+# Packages / NuGet
+*.nupkg
+packages/
+
+# OS generated files
+.DS_Store
+Thumbs.db
+
+
+**/bin/
+**/obj/
+
+**/appsettings.Development.json
+.env
+.env.*
