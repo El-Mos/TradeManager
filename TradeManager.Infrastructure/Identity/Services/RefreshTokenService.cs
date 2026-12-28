@@ -56,8 +56,8 @@ public sealed class RefreshTokenService : IRefreshTokenService
     }
 
     public async Task<RefreshTokenResult?> RotateAsync(
-     string refreshToken,
-     CancellationToken cancellationToken = default)
+        string refreshToken,
+        CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(refreshToken))
             return null;
@@ -79,6 +79,7 @@ public sealed class RefreshTokenService : IRefreshTokenService
         if (storedToken is null)
             return null;
 
+        // Detect refresh token reuse
         if (storedToken.RevokedAtUtc is not null)
         {
             if (storedToken.ReplacedByTokenHash is not null)
@@ -163,6 +164,26 @@ public sealed class RefreshTokenService : IRefreshTokenService
         await _context.SaveChangesAsync(cancellationToken);
     }
 
+    public async Task RevokeAllAsync(
+        string userId,
+        CancellationToken cancellationToken = default)
+    {
+        var now = DateTime.UtcNow;
+
+        var activeTokens = await _context.RefreshTokens
+            .Where(t =>
+                t.UserId == userId &&
+                t.RevokedAtUtc == null)
+            .ToListAsync(cancellationToken);
+
+        foreach (var token in activeTokens)
+        {
+            token.RevokedAtUtc = now;
+        }
+
+        await _context.SaveChangesAsync(cancellationToken);
+    }
+
     private static string GenerateToken()
     {
         var bytes = RandomNumberGenerator.GetBytes(64);
@@ -176,5 +197,4 @@ public sealed class RefreshTokenService : IRefreshTokenService
 
         return Convert.ToHexString(hash);
     }
-
 }

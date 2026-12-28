@@ -1,12 +1,8 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿namespace TradeManager.Application.Constants.Authorization;
 
-namespace TradeManager.Application.Constants
+public static class RoleNames
 {
-    internal class RoleNames
-    {
-    }
+    public const string Owner = "Owner";
+    public const string Admin = "Admin";
+    public const string OperationsClerk = "OperationsClerk";
 }

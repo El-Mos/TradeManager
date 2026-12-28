@@ -3,6 +3,5 @@
 public static class PolicyNames
 {
     public const string ManagementAccess = "ManagementAccess";
-    public const string FinancialAccess = "FinancialAccess";
-    public const string OperationsAccess = "OperationsAccess";
+    public const string AllUsersAccess = "AllUsersAccess";
 }
