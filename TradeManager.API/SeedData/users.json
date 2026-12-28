@@ -1,0 +1,18 @@
+{
+  "Users": [
+    {
+      "DisplayName": "Factory Owner",
+      "Email": "owner@teknotube.com",
+      "Role": "Owner",
+      "IsActive": true,
+      "PasswordSecretName": "SeedData:OwnerPassword"
+    },
+    {
+      "DisplayName": "System Admin",
+      "Email": "admin@teknotube.com",
+      "Role": "Admin",
+      "IsActive": true,
+      "PasswordSecretName": "SeedData:AdminPassword"
+    }
+  ]
+}

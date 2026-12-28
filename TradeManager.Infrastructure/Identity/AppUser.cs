@@ -9,10 +9,8 @@ namespace TradeManager.Infrastructure.Identity
 {
     public class AppUser : IdentityUser
     {
+        public string DisplayName { get; set; } = string.Empty;
 
-        public string DisplyName { get; set; }
-        public bool IsActive { get; set; }
-
-
+        public bool IsActive { get; set; } = true;
     }
 }

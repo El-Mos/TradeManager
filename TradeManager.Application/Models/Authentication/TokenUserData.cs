@@ -8,12 +8,11 @@ namespace TradeManager.Application.Models.Authentication
 {
     public class TokenUserData
     {
-        public string UserId { get; set; }
+        public required string UserId { get; init; }
 
-        public string Email { get; set; }
+        public required string Email { get; init; }
 
-        public string DisplayName { get; set; }
-        public Guid? OrganizationId { get; init; }
+        public required string DisplayName { get; init; }
 
         public IList<string> Roles { get; init; } = [];
     }

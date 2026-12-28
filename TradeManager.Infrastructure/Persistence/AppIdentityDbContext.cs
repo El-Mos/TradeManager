@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using System.Reflection;
 using TradeManager.Domain.Entities.Catalog;
 using TradeManager.Domain.Entities.Companies;
+using TradeManager.Domain.Entities.Financial;
 using TradeManager.Domain.Entities.Invoices;
 using TradeManager.Domain.Entities.Invoices.Returns;
 using TradeManager.Domain.Entities.Orders;
@@ -57,12 +58,34 @@ namespace TradeManager.Infrastructure.Persistence
         public DbSet<CompanyBalanceAccount> CompanyBalanceAccounts => Set<CompanyBalanceAccount>();
         public DbSet<CompanyCreditTransaction> CompanyCreditTransactions => Set<CompanyCreditTransaction>();
 
+        // Financial
+        public DbSet<DailyJournalEntry> DailyJournalEntries
+            => Set<DailyJournalEntry>();
+
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);
 
             builder.ApplyConfigurationsFromAssembly(
                 Assembly.GetExecutingAssembly());
+
+            builder.Entity<OrderItem>()
+                .HasOne(x => x.Item)
+                .WithMany()
+                .HasForeignKey(x => x.ItemId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            builder.Entity<PaymentAllocation>()
+                .HasOne(x => x.Payment)
+                .WithMany()
+                .HasForeignKey(x => x.PaymentId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            builder.Entity<PaymentAllocation>()
+                .HasOne(x => x.Invoice)
+                .WithMany()
+                .HasForeignKey(x => x.InvoiceId)
+                .OnDelete(DeleteBehavior.NoAction);
         }
     }
 }
