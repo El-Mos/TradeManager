@@ -1,4 +1,4 @@
-﻿
+
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -37,7 +37,7 @@ public class AuthController : BaseApiController
         {
             return BadRequest(new ApiResponse(
                 StatusCodes.Status400BadRequest,
-                "This email is already registered."));
+                "الإيميل ده متسجل قبل كده."));
         }
 
         var user = new AppUser
@@ -64,7 +64,7 @@ public class AuthController : BaseApiController
 
         return Ok(new ApiResponse(
             StatusCodes.Status200OK,
-            "Account registered successfully."));
+            "تم تسجيل الحساب."));
     }
 
     [HttpPost("login")]
@@ -76,7 +76,7 @@ public class AuthController : BaseApiController
         {
             return Unauthorized(new ApiResponse(
                 StatusCodes.Status401Unauthorized,
-                "Invalid email or password."));
+                "الإيميل أو كلمة السر غلط."));
         }
 
         if (!user.IsActive)
@@ -85,7 +85,7 @@ public class AuthController : BaseApiController
                 StatusCodes.Status403Forbidden,
                 new ApiResponse(
                     StatusCodes.Status403Forbidden,
-                    "This account is inactive."));
+                    "الحساب ده موقوف."));
         }
 
         var result = await _signInManager.CheckPasswordSignInAsync(
@@ -99,14 +99,14 @@ public class AuthController : BaseApiController
                 StatusCodes.Status423Locked,
                 new ApiResponse(
                     StatusCodes.Status423Locked,
-                    "Account is temporarily locked. Try again later."));
+                    "الحساب مقفول مؤقتاً، جرب بعد شوية."));
         }
 
         if (!result.Succeeded)
         {
             return Unauthorized(new ApiResponse(
                 StatusCodes.Status401Unauthorized,
-                "Invalid email or password."));
+                "الإيميل أو كلمة السر غلط."));
         }
 
         var roles = await _userManager.GetRolesAsync(user);
@@ -144,7 +144,7 @@ public class AuthController : BaseApiController
             return Unauthorized(
                 new ApiResponse(
                     StatusCodes.Status401Unauthorized,
-                    "Invalid or expired refresh token."));
+                    "انتهت الجلسة، سجل دخول تاني."));
         }
 
         // 2. Get the user
@@ -159,7 +159,7 @@ public class AuthController : BaseApiController
             return Unauthorized(
                 new ApiResponse(
                     StatusCodes.Status401Unauthorized,
-                    "User account is unavailable."));
+                    "الحساب غير متاح."));
         }
 
         // 3. Get user roles
@@ -195,7 +195,7 @@ public class AuthController : BaseApiController
         return Ok(
             new ApiResponse(
                 StatusCodes.Status200OK,
-                "Logged out successfully."));
+                "تم تسجيل الخروج."));
     }
 
 
@@ -211,7 +211,7 @@ public class AuthController : BaseApiController
             return Unauthorized(
                 new ApiResponse(
                     StatusCodes.Status401Unauthorized,
-                    "User account is unavailable."));
+                    "الحساب غير متاح."));
         }
 
         var roles = await _userManager.GetRolesAsync(user);
@@ -229,7 +229,7 @@ public class AuthController : BaseApiController
 
 
 
-    [Authorize(Roles = "Owner,Admin")]
+    [Authorize(Policy = TradeManager.Application.Constants.Authorization.PolicyNames.ManagementAccess)]
     [HttpPost("create-user")]
     public async Task<IActionResult> CreateUser(CreateUserDto model)
     {
@@ -246,7 +246,7 @@ public class AuthController : BaseApiController
             return BadRequest(
                 new ApiResponse(
                     StatusCodes.Status400BadRequest,
-                    "You are not allowed to assign this role."));
+                    "مش مسموح لك تدي الصلاحية دي."));
         }
 
         // Validate requested role
@@ -255,7 +255,7 @@ public class AuthController : BaseApiController
             return BadRequest(
                 new ApiResponse(
                     StatusCodes.Status400BadRequest,
-                    "You are not allowed to assign this role."));
+                    "مش مسموح لك تدي الصلاحية دي."));
         }
 
         // Check if email already exists
@@ -266,7 +266,7 @@ public class AuthController : BaseApiController
             return BadRequest(
                 new ApiResponse(
                     StatusCodes.Status400BadRequest,
-                    "This email is already registered."));
+                    "الإيميل ده متسجل قبل كده."));
         }
 
         // Create user
@@ -315,7 +315,7 @@ public class AuthController : BaseApiController
         return Ok(
             new ApiResponse(
                 StatusCodes.Status200OK,
-                "User created successfully."));
+                "تم إنشاء المستخدم."));
     }
 
 
@@ -332,7 +332,7 @@ public class AuthController : BaseApiController
             return Unauthorized(
                 new ApiResponse(
                     StatusCodes.Status401Unauthorized,
-                    "User account is unavailable."));
+                    "الحساب غير متاح."));
         }
 
         var result = await _userManager.ChangePasswordAsync(
@@ -358,6 +358,6 @@ public class AuthController : BaseApiController
         return Ok(
             new ApiResponse(
                 StatusCodes.Status200OK,
-                "Password changed successfully. Please log in again."));
+                "تم تغيير كلمة السر، سجل دخول تاني."));
     }
 }

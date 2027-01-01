@@ -28,6 +28,13 @@ public static class DependencyInjection
         // Authentication Services
         services.AddScoped<ITokenService, TokenService>();
         services.AddScoped<IRefreshTokenService, RefreshTokenService>();
+        services.AddScoped<TradeManager.Application.Interfaces.Companies.ICompanyService,
+            TradeManager.Infrastructure.Services.CompanyService>();
+
+        services.AddScoped<TradeManager.Application.Interfaces.Catalog.ICatalogService,
+            TradeManager.Infrastructure.Services.CatalogService>();
+        services.AddScoped<TradeManager.Application.Interfaces.Orders.IOrderService,
+            TradeManager.Infrastructure.Services.OrderService>();
 
         return services;
     }

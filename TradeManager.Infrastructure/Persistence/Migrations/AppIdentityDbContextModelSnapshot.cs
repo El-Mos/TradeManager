@@ -282,12 +282,16 @@ namespace TradeManager.Infrastructure.Persistence.Migrations
 
                     b.Property<string>("Name")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
 
                     b.Property<string>("TaxNumber")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("TaxNumber");
 
                     b.ToTable("Companies");
                 });
@@ -302,10 +306,12 @@ namespace TradeManager.Infrastructure.Persistence.Migrations
 
                     b.Property<string>("Address")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
 
                     b.Property<string>("City")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<int>("CompanyId")
                         .HasColumnType("int");
@@ -314,7 +320,8 @@ namespace TradeManager.Infrastructure.Persistence.Migrations
                         .HasColumnType("bit");
 
                     b.Property<string>("Notes")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
 
                     b.HasKey("Id");
 
@@ -335,7 +342,8 @@ namespace TradeManager.Infrastructure.Persistence.Migrations
                         .HasColumnType("int");
 
                     b.Property<string>("Email")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
 
                     b.Property<bool>("IsOwner")
                         .HasColumnType("bit");
@@ -344,14 +352,17 @@ namespace TradeManager.Infrastructure.Persistence.Migrations
                         .HasColumnType("bit");
 
                     b.Property<string>("JobTitle")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("Name")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
 
                     b.Property<string>("Notes")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
 
                     b.HasKey("Id");
 
@@ -375,11 +386,13 @@ namespace TradeManager.Infrastructure.Persistence.Migrations
                         .HasColumnType("bit");
 
                     b.Property<string>("Label")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
                     b.Property<string>("PhoneNumber")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
 
                     b.HasKey("Id");
 
@@ -611,16 +624,11 @@ namespace TradeManager.Infrastructure.Persistence.Migrations
                     b.Property<int>("PaymentId")
                         .HasColumnType("int");
 
-                    b.Property<int?>("PaymentId1")
-                        .HasColumnType("int");
-
                     b.HasKey("Id");
 
                     b.HasIndex("InvoiceId");
 
                     b.HasIndex("PaymentId");
-
-                    b.HasIndex("PaymentId1");
 
                     b.ToTable("PaymentAllocations");
                 });
@@ -1107,7 +1115,7 @@ namespace TradeManager.Infrastructure.Persistence.Migrations
                     b.HasOne("TradeManager.Domain.Entities.Catalog.ItemCategory", "Category")
                         .WithMany("Items")
                         .HasForeignKey("CategoryId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Category");
@@ -1118,7 +1126,7 @@ namespace TradeManager.Infrastructure.Persistence.Migrations
                     b.HasOne("TradeManager.Domain.Entities.Catalog.Item", "Item")
                         .WithMany("Units")
                         .HasForeignKey("ItemId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Item");
@@ -1129,7 +1137,7 @@ namespace TradeManager.Infrastructure.Persistence.Migrations
                     b.HasOne("TradeManager.Domain.Entities.Companies.Company", "Company")
                         .WithMany("Addresses")
                         .HasForeignKey("CompanyId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Company");
@@ -1140,7 +1148,7 @@ namespace TradeManager.Infrastructure.Persistence.Migrations
                     b.HasOne("TradeManager.Domain.Entities.Companies.Company", "Company")
                         .WithMany("Contacts")
                         .HasForeignKey("CompanyId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Company");
@@ -1151,7 +1159,7 @@ namespace TradeManager.Infrastructure.Persistence.Migrations
                     b.HasOne("TradeManager.Domain.Entities.Companies.CompanyContact", "CompanyContact")
                         .WithMany("Phones")
                         .HasForeignKey("CompanyContactId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("CompanyContact");
@@ -1185,17 +1193,19 @@ namespace TradeManager.Infrastructure.Persistence.Migrations
                 {
                     b.HasOne("TradeManager.Domain.Entities.Companies.CompanyContact", "CompanyContact")
                         .WithMany()
-                        .HasForeignKey("CompanyContactId");
+                        .HasForeignKey("CompanyContactId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("TradeManager.Domain.Entities.Companies.Company", "Company")
                         .WithMany()
                         .HasForeignKey("CompanyId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("TradeManager.Domain.Entities.Orders.Order", "Order")
                         .WithMany()
-                        .HasForeignKey("OrderId");
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Company");
 
@@ -1209,24 +1219,25 @@ namespace TradeManager.Infrastructure.Persistence.Migrations
                     b.HasOne("TradeManager.Domain.Entities.Invoices.Invoice", "Invoice")
                         .WithMany("Items")
                         .HasForeignKey("InvoiceId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("TradeManager.Domain.Entities.Catalog.Item", "Item")
                         .WithMany()
                         .HasForeignKey("ItemId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("TradeManager.Domain.Entities.Catalog.ItemUnit", "ItemUnit")
                         .WithMany()
                         .HasForeignKey("ItemUnitId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("TradeManager.Domain.Entities.Orders.OrderItem", "OrderItem")
                         .WithMany()
-                        .HasForeignKey("OrderItemId");
+                        .HasForeignKey("OrderItemId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Invoice");
 
@@ -1242,12 +1253,13 @@ namespace TradeManager.Infrastructure.Persistence.Migrations
                     b.HasOne("TradeManager.Domain.Entities.Companies.Company", "Company")
                         .WithMany()
                         .HasForeignKey("CompanyId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("TradeManager.Domain.Entities.Orders.Order", "Order")
                         .WithMany()
-                        .HasForeignKey("OrderId");
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Company");
 
@@ -1259,18 +1271,14 @@ namespace TradeManager.Infrastructure.Persistence.Migrations
                     b.HasOne("TradeManager.Domain.Entities.Invoices.Invoice", "Invoice")
                         .WithMany()
                         .HasForeignKey("InvoiceId")
-                        .OnDelete(DeleteBehavior.NoAction)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("TradeManager.Domain.Entities.Invoices.Payment", "Payment")
-                        .WithMany()
-                        .HasForeignKey("PaymentId")
-                        .OnDelete(DeleteBehavior.NoAction)
-                        .IsRequired();
-
-                    b.HasOne("TradeManager.Domain.Entities.Invoices.Payment", null)
                         .WithMany("Allocations")
-                        .HasForeignKey("PaymentId1");
+                        .HasForeignKey("PaymentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
 
                     b.Navigation("Invoice");
 
@@ -1293,7 +1301,7 @@ namespace TradeManager.Infrastructure.Persistence.Migrations
                     b.HasOne("TradeManager.Domain.Entities.Invoices.Invoice", "Invoice")
                         .WithMany()
                         .HasForeignKey("InvoiceId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Invoice");
@@ -1304,13 +1312,13 @@ namespace TradeManager.Infrastructure.Persistence.Migrations
                     b.HasOne("TradeManager.Domain.Entities.Invoices.InvoiceItem", "InvoiceItem")
                         .WithMany()
                         .HasForeignKey("InvoiceItemId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("TradeManager.Domain.Entities.Invoices.Returns.Return", "Return")
                         .WithMany("Items")
                         .HasForeignKey("ReturnId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("InvoiceItem");
@@ -1322,16 +1330,18 @@ namespace TradeManager.Infrastructure.Persistence.Migrations
                 {
                     b.HasOne("TradeManager.Domain.Entities.Invoices.Invoice", "Invoice")
                         .WithMany()
-                        .HasForeignKey("InvoiceId");
+                        .HasForeignKey("InvoiceId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("TradeManager.Domain.Entities.Invoices.Payment", "Payment")
                         .WithMany()
-                        .HasForeignKey("PaymentId");
+                        .HasForeignKey("PaymentId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("TradeManager.Domain.Entities.Invoices.Returns.Return", "Return")
                         .WithMany()
                         .HasForeignKey("ReturnId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Invoice");
@@ -1345,12 +1355,13 @@ namespace TradeManager.Infrastructure.Persistence.Migrations
                 {
                     b.HasOne("TradeManager.Domain.Entities.Companies.CompanyContact", "CompanyContact")
                         .WithMany()
-                        .HasForeignKey("CompanyContactId");
+                        .HasForeignKey("CompanyContactId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("TradeManager.Domain.Entities.Companies.Company", "Company")
                         .WithMany()
                         .HasForeignKey("CompanyId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Company");
@@ -1363,7 +1374,7 @@ namespace TradeManager.Infrastructure.Persistence.Migrations
                     b.HasOne("TradeManager.Domain.Entities.Orders.Order", "Order")
                         .WithMany()
                         .HasForeignKey("OrderId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Order");
@@ -1374,13 +1385,13 @@ namespace TradeManager.Infrastructure.Persistence.Migrations
                     b.HasOne("TradeManager.Domain.Entities.Orders.OrderFulfillment", "OrderFulfillment")
                         .WithMany("Items")
                         .HasForeignKey("OrderFulfillmentId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("TradeManager.Domain.Entities.Orders.OrderItem", "OrderItem")
                         .WithMany()
                         .HasForeignKey("OrderItemId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("OrderFulfillment");
@@ -1393,19 +1404,19 @@ namespace TradeManager.Infrastructure.Persistence.Migrations
                     b.HasOne("TradeManager.Domain.Entities.Catalog.Item", "Item")
                         .WithMany()
                         .HasForeignKey("ItemId")
-                        .OnDelete(DeleteBehavior.NoAction)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("TradeManager.Domain.Entities.Catalog.ItemUnit", "ItemUnit")
                         .WithMany()
                         .HasForeignKey("ItemUnitId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("TradeManager.Domain.Entities.Orders.Order", "Order")
                         .WithMany("Items")
                         .HasForeignKey("OrderId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Item");

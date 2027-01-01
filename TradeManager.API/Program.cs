@@ -1,22 +1,12 @@
-using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
-using Microsoft.IdentityModel.Tokens;
-using System.Configuration;
-using System.Text;
 using TradeManager.API.Extensions;
 using TradeManager.API.Middlewares;
-using TradeManager.Application.Interfaces.Authentication;
 using TradeManager.Infrastructure;
-using TradeManager.Infrastructure.Identity;
-using TradeManager.Infrastructure.Identity.Services;
 using TradeManager.Infrastructure.Persistence;
-using TradeManager.Infrastructure.Settings;
 
 var builder = WebApplication.CreateBuilder(args);
 
-
-
+// Seed data files
 builder.Configuration.AddJsonFile(
     "SeedData/roles.json",
     optional: false,
@@ -27,33 +17,25 @@ builder.Configuration.AddJsonFile(
     optional: false,
     reloadOnChange: false);
 
-
-
 // Add services to the container.
-
 builder.Services.AddControllers();
-
 builder.Services.AddApiBehavior();
+
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
+
+// DbContext, JwtSettings, TokenService, RefreshTokenService
 builder.Services.AddInfrastructureServices(builder.Configuration);
 
-builder.Services.AddScoped<ITokenService, TokenService>();
-//builder.Services.AddScoped<IRefreshTokenService, RefreshTokenService>();
-
-builder.Services.Configure<JwtSettings>(
-    builder.Configuration.GetSection("Jwt"));
-
-builder.Services.AddDbContext<AppIdentityDbContext>(options =>
-    options.UseSqlServer(
-        builder.Configuration.GetConnectionString("IdentityConnection")));
-
+// Identity + JWT
 builder.Services.AddJwtAuthentication(builder.Configuration);
+builder.Services.AddAuthorizationPolicies();
 
 var app = builder.Build();
 
 app.UseMiddleware<ExceptionMiddleware>();
+
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
@@ -61,40 +43,23 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
+// Apply migrations first
+using (var scope = app.Services.CreateScope())
+{
+    var context = scope.ServiceProvider
+        .GetRequiredService<AppIdentityDbContext>();
 
+    await context.Database.MigrateAsync();
+}
+
+// Then seed roles and users
 await IdentitySeeder.SeedAsync(
     app.Services,
     app.Configuration);
 
-
-using (var scope = app.Services.CreateScope())
-{
-    var services = scope.ServiceProvider;
-
-    var loggerFactory = services.GetRequiredService<ILoggerFactory>();
-
-    try
-    {
-        var context = services.GetRequiredService<AppIdentityDbContext>();
-
-        await context.Database.MigrateAsync();
-    }
-    catch (Exception ex)
-    {
-        var logger = loggerFactory.CreateLogger<Program>();
-
-        logger.LogError(ex, "An error occurred while applying migrations.");
-    }
-}
-
-
-
 app.UseHttpsRedirection();
-
 app.UseAuthentication();
-
 app.UseAuthorization();
-
 app.MapControllers();
 
 app.Run();

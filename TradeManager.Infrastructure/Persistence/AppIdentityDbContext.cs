@@ -72,20 +72,25 @@ namespace TradeManager.Infrastructure.Persistence
             builder.Entity<OrderItem>()
                 .HasOne(x => x.Item)
                 .WithMany()
-                .HasForeignKey(x => x.ItemId)
-                .OnDelete(DeleteBehavior.NoAction);
+                .HasForeignKey(x => x.ItemId);
 
             builder.Entity<PaymentAllocation>()
                 .HasOne(x => x.Payment)
-                .WithMany()
-                .HasForeignKey(x => x.PaymentId)
-                .OnDelete(DeleteBehavior.NoAction);
+                .WithMany(p => p.Allocations)   // ده إصلاح PaymentId1
+                .HasForeignKey(x => x.PaymentId);
 
             builder.Entity<PaymentAllocation>()
                 .HasOne(x => x.Invoice)
                 .WithMany()
-                .HasForeignKey(x => x.InvoiceId)
-                .OnDelete(DeleteBehavior.NoAction);
+                .HasForeignKey(x => x.InvoiceId);
+
+
+            foreach (var fk in builder.Model.GetEntityTypes()
+                .Where(t => t.ClrType.Namespace!.StartsWith("TradeManager.Domain"))
+                .SelectMany(t => t.GetForeignKeys()))
+            {
+                fk.DeleteBehavior = DeleteBehavior.Restrict;
+            }
         }
     }
 }

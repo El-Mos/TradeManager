@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using TradeManager.Domain.Entities.Companies;
 using TradeManager.Domain.Entities.Invoices.Returns;
 
-namespace TradeManager.Infrastructure.Persistence.Configurations.CompanyBalances;
+namespace TradeManager.Infrastructure.Persistence.Configurations.Companies;
 
 public class CompanyBalanceAccountConfiguration
     : IEntityTypeConfiguration<CompanyBalanceAccount>

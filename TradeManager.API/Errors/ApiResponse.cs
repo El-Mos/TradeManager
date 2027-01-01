@@ -1,4 +1,4 @@
-﻿namespace TradeManager.API.Errors
+namespace TradeManager.API.Errors
 {
     public class ApiResponse
     {
@@ -16,12 +16,12 @@
         {
             return statusCode switch
             {
-                400 => "Bad Request",
-                401 => "Unauthorized",
-                403 => "Forbidden",
-                404 => "Resource Not Found",
-                500 => "Internal Server Error",
-                _ => "An Error Occurred"
+                400 => "طلب غير صحيح",
+                401 => "لازم تسجل دخول",
+                403 => "مش مسموح لك",
+                404 => "غير موجود",
+                500 => "حصل خطأ في السيرفر",
+                _ => "حصل خطأ"
             };
         }
     }
