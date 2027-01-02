@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -32,5 +32,7 @@ namespace TradeManager.Domain.Entities.Invoices
         public decimal UnitPrice { get; set; }
 
         public decimal Discount { get; set; }
+        // One time price: ignored by price suggestions
+        public bool IsExceptionalPrice { get; set; }
     }
 }

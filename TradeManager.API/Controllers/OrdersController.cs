@@ -39,7 +39,7 @@ public class OrdersController : BaseApiController
 
     [HttpDelete("Reverse-Delivery/{id:int}/{fulfillmentId:int}")]
     public async Task<IActionResult> ReverseDelivery(int id, int fulfillmentId, CancellationToken ct) =>
-        Respond(await _orders.DeleteFulfillmentAsync(id, fulfillmentId, ct));
+        Respond(await _orders.DeleteFulfillmentAsync(id, fulfillmentId, User.Identity?.Name ?? "-", ct));
 
     [HttpPost("Cancel-Item-Quantity/{id:int}/{orderItemId:int}")]
     public async Task<IActionResult> CancelItemQuantity(int id, int orderItemId, CancelQuantityDto dto, CancellationToken ct) =>

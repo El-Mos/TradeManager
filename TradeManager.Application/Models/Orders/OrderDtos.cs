@@ -13,6 +13,8 @@ public class OrderSpecParams : PagingParams
     public FulfillmentStatus? FulfillmentStatus { get; set; }
     public DateTime? From { get; set; }
     public DateTime? To { get; set; }
+    // A method so EF does not read To.Value when To is empty
+    public DateTime? ToExclusive() => To?.Date.AddDays(1);
 }
 
 public class OrderLineInputDto

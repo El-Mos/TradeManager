@@ -1,6 +1,7 @@
 using System.Data;
 using Microsoft.EntityFrameworkCore;
 using TradeManager.Application.Interfaces.Orders;
+using TradeManager.Application.Interfaces.Prices;
 using TradeManager.Application.Models.Common;
 using TradeManager.Application.Models.Orders;
 using TradeManager.Application.Specifications;
@@ -19,17 +20,24 @@ public sealed class OrderService : IOrderService
     private const string LineInvalid = "فيه صنف أو وحدة موقوفة أو غير مناسبة لنوع الأوردر.";
     private const string PriceMissing = "اكتب السعر، الوحدة ملهاش سعر افتراضي.";
     private const string DateInvalid = "التاريخ المتوقع مينفعش يكون قبل تاريخ الأوردر.";
-    private const string UpdateLocked = "مينفعش تعدل أوردر حصل عليه تسليم أو إلغاء.";
+    private const string UpdateLocked = "مينفعش تعدل أوردر حصل عليه تسليم أو إلغاء أو فاتورة.";
     private const string SalesOnly = "حالة التجهيز لأوردرات البيع بس.";
     private const string NothingRemaining = "مفيش كميات باقية في الأوردر.";
     private const string QuantityTooBig = "الكمية أكبر من الباقي.";
     private const string LineMissing = "الصنف غير موجود في الأوردر.";
     private const string FulfillmentMissing = "التسليم غير موجود.";
+    private const string AlreadyInvoiced = "مينفعش تلغي كمية اتعملها فاتورة.";
     private const string HasInvoice = "الأوردر عليه فاتورة، مينفعش تلغي التسليم.";
 
     private readonly AppIdentityDbContext _db;
 
-    public OrderService(AppIdentityDbContext db) => _db = db;
+    private readonly IPriceService _prices;
+
+    public OrderService(AppIdentityDbContext db, IPriceService prices)
+    {
+        _db = db;
+        _prices = prices;
+    }
 
     public async Task<Pagination<OrderListItemDto>> GetOrdersAsync(
         OrderSpecParams parameters, CancellationToken ct)
@@ -63,7 +71,7 @@ public sealed class OrderService : IOrderService
         if (error is not null)
             return Result<OrderDetailsDto>.Invalid(error);
 
-        var (lines, lineError) = await BuildLinesAsync(type, dto.Items, ct);
+        var (lines, lineError) = await BuildLinesAsync(type, dto.CompanyId, dto.Items, ct);
         if (lineError is not null)
             return Result<OrderDetailsDto>.Invalid(lineError);
 
@@ -100,14 +108,15 @@ public sealed class OrderService : IOrderService
         if (order is null)
             return Result<OrderDetailsDto>.NotFound(OrderMissing);
         if (order.Items.Any(i => i.CancelledQuantity > 0)
-            || await _db.OrderFulfillments.AnyAsync(f => f.OrderId == id, ct))
+            || await _db.OrderFulfillments.AnyAsync(f => f.OrderId == id, ct)
+            || await _db.Invoices.AnyAsync(i => i.OrderId == id, ct))
             return Result<OrderDetailsDto>.Conflict(UpdateLocked);
 
         var error = await ValidateHeaderAsync(order.Type, order.CompanyId, dto, ct);
         if (error is not null)
             return Result<OrderDetailsDto>.Invalid(error);
 
-        var (lines, lineError) = await BuildLinesAsync(order.Type, dto.Items, ct);
+        var (lines, lineError) = await BuildLinesAsync(order.Type, order.CompanyId, dto.Items, ct);
         if (lineError is not null)
             return Result<OrderDetailsDto>.Invalid(lineError);
 
@@ -182,7 +191,7 @@ public sealed class OrderService : IOrderService
     }
 
     public async Task<Result<OrderDetailsDto>> DeleteFulfillmentAsync(
-        int id, int fulfillmentId, CancellationToken ct)
+        int id, int fulfillmentId, string userName, CancellationToken ct)
     {
         await using var transaction = await BeginSerializableAsync(ct);
 
@@ -195,6 +204,20 @@ public sealed class OrderService : IOrderService
         if (await _db.Invoices.AnyAsync(
                 i => i.OrderId == id && i.Status != InvoiceStatus.Cancelled, ct))
             return Result<OrderDetailsDto>.Conflict(HasInvoice);
+
+        // Keep a trace for the review page
+        _db.Set<DeliveryReversal>().Add(new DeliveryReversal
+        {
+            OrderId = id,
+            FulfillmentDate = fulfillment.FulfillmentDate,
+            Details = string.Join("، ", fulfillment.Items.Select(x =>
+            {
+                var line = order.Items.First(i => i.Id == x.OrderItemId);
+                return $"{line.Item.Name}: {x.Quantity:0.###} {line.UnitName}";
+            })),
+            ReversedByName = userName,
+            ReversedAtUtc = DateTime.UtcNow
+        });
 
         _db.OrderFulfillmentItems.RemoveRange(fulfillment.Items);
         _db.OrderFulfillments.Remove(fulfillment);
@@ -222,6 +245,8 @@ public sealed class OrderService : IOrderService
             return Result<OrderDetailsDto>.Invalid(QuantityTooBig);
 
         line.CancelledQuantity += quantity;
+        if (await CancelledInvoicedAsync(order, ct))
+            return Result<OrderDetailsDto>.Conflict(AlreadyInvoiced);
         order.fulfillmentStatus = CalculateStatus(order, delivered);
         await _db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
@@ -243,6 +268,8 @@ public sealed class OrderService : IOrderService
 
         foreach (var line in order.Items)
             line.CancelledQuantity += Remaining(line, delivered);
+        if (await CancelledInvoicedAsync(order, ct))
+            return Result<OrderDetailsDto>.Conflict(AlreadyInvoiced);
 
         order.fulfillmentStatus = CalculateStatus(order, delivered);
         await _db.SaveChangesAsync(ct);
@@ -252,6 +279,20 @@ public sealed class OrderService : IOrderService
     }
 
     // ---------- Helpers ----------
+    private async Task<bool> CancelledInvoicedAsync(Order order, CancellationToken ct)
+    {
+        var ids = order.Items.Select(x => x.Id).ToList();
+        var invoiced = await _db.InvoiceItems
+            .Where(x => x.OrderItemId != null && ids.Contains(x.OrderItemId.Value)
+                && x.Invoice.Status != InvoiceStatus.Cancelled)
+            .Select(x => new { OrderItemId = x.OrderItemId!.Value, x.Quantity })
+            .ToListAsync(ct);
+
+        return order.Items.Any(line =>
+            invoiced.Where(x => x.OrderItemId == line.Id).Sum(x => x.Quantity)
+                > line.Quantity - line.CancelledQuantity);
+    }
+
     private Task<Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction> BeginSerializableAsync(
         CancellationToken ct) =>
         _db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
@@ -310,7 +351,7 @@ public sealed class OrderService : IOrderService
     }
 
     private async Task<(List<OrderItem> Lines, string? Error)> BuildLinesAsync(
-        OrderType type, List<OrderLineInputDto> inputs, CancellationToken ct)
+        OrderType type, int companyId, List<OrderLineInputDto> inputs, CancellationToken ct)
     {
         var unitIds = inputs.Select(x => x.ItemUnitId).Distinct().ToList();
         var units = await _db.ItemUnits
@@ -318,6 +359,8 @@ public sealed class OrderService : IOrderService
             .Where(u => unitIds.Contains(u.Id))
             .ToListAsync(ct);
 
+        var suggested = await _prices.SuggestAsync(
+            companyId, (InvoiceType)(int)type, unitIds, null, ct);
         var lines = new List<OrderItem>();
         var isSales = type == OrderType.Sales;
 
@@ -328,8 +371,7 @@ public sealed class OrderService : IOrderService
                 || !(isSales ? unit.CanBeSold : unit.CanBePurchased))
                 return (lines, LineInvalid);
 
-            var price = input.UnitPrice
-                ?? (isSales ? unit.DefaultSellingPrice : unit.DefaultPurchasePrice);
+            var price = input.UnitPrice ?? suggested[unit.Id];
             if (price is null)
                 return (lines, PriceMissing);
 

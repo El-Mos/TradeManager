@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -41,6 +41,10 @@ namespace TradeManager.Domain.Entities.Invoices
         public string? Notes { get; set; }
 
         public DateTime CreatedAtUtc { get; set; }
+        public string CreatedByName { get; set; } = string.Empty;
+        // Monitoring only; never blocks work
+        public Enums.Invoices.InvoiceAlert Alerts { get; set; }
+        public DateTime? ReviewedAtUtc { get; set; }
 
         public ICollection<InvoiceItem> Items { get; set; }
             = new List<InvoiceItem>();

@@ -36,6 +36,11 @@ public static class DependencyInjection
         services.AddScoped<TradeManager.Application.Interfaces.Orders.IOrderService,
             TradeManager.Infrastructure.Services.OrderService>();
 
+        services.AddScoped<TradeManager.Application.Interfaces.Prices.IPriceService,
+            TradeManager.Infrastructure.Services.PriceService>();
+        services.AddScoped<TradeManager.Application.Interfaces.Invoices.IInvoiceService,
+            TradeManager.Infrastructure.Services.InvoiceService>();
+
         return services;
     }
 }
